@@ -1,11 +1,11 @@
 # AI Shopping Agent
 
-Trợ lý mua sắm cho cửa hàng thời trang: tư vấn sản phẩm, trả lời chính sách bằng RAG, tạo đơn hàng và hỗ trợ thanh toán.
-Xây dựng bằng LangGraph, FastAPI, PostgreSQL và ChromaDB. Chạy được với OpenAI, Gemini, Claude hoặc Ollama chỉ bằng cách đổi `.env`.
+A shopping assistant for a fashion store: it gives product advice, answers policy questions using RAG, creates orders and helps with payment.
+Built with LangGraph, FastAPI, PostgreSQL and ChromaDB. It runs on OpenAI, Gemini, Claude or Ollama just by changing `.env`.
 
-## Cài đặt nhanh
+## Quick start
 
-Cần Python 3.10 trở lên. Các lệnh dưới đây dùng PowerShell.
+Requires Python 3.10 or later. The commands below use PowerShell.
 
 ```powershell
 python -m venv .venv
@@ -14,190 +14,175 @@ pip install -r requirements-dev.txt
 Copy-Item .env.example .env
 ```
 
-Trên Linux/macOS: `source .venv/bin/activate` và `cp .env.example .env`.
+On Linux/macOS: `source .venv/bin/activate` and `cp .env.example .env`.
 
-### 1. Cấu hình LLM trong `.env`
+### 1. Configure the LLM in `.env`
 
-| Muốn dùng | Cấu hình |
+| To use | Configuration |
 |---|---|
 | OpenAI | `LLM_MODE=api`, `API_PROVIDER=openai`, `OPENAI_API_KEY=...` |
 | Gemini | `LLM_MODE=api`, `API_PROVIDER=gemini`, `GOOGLE_API_KEY=...` |
 | Claude | `LLM_MODE=api`, `API_PROVIDER=anthropic`, `ANTHROPIC_API_KEY=...` |
 | Ollama | `LLM_MODE=ollama`, `OLLAMA_MODEL=qwen3:8b` |
 
-Với Ollama, cài từ https://ollama.com rồi tải model:
+For Ollama, install it from https://ollama.com and then pull a model:
 
 ```powershell
 ollama pull qwen3:8b
 ```
 
-Chọn model có hỗ trợ **tool calling** (Qwen 3, Llama 3.1 trở lên...). Model dưới 7B thường gọi tool không ổn định.
+Choose a model that supports **tool calling** (Qwen 3, Llama 3.1 or later, ...). Models under 7B often call tools unreliably.
 
-### 2. Khởi chạy PostgreSQL
+### 2. Start PostgreSQL
 
-Chọn một trong hai cách. Có Docker:
+Pick one of two options. With Docker:
 
 ```powershell
 docker compose up -d postgres
 ```
 
-Không có Docker (dùng PostgreSQL 16 đi kèm gói pip, chỉ để phát triển):
+Without Docker (uses the PostgreSQL 16 bundled in a pip package, for development only):
 
 ```powershell
 python -m scripts.dev_postgres start
 ```
 
-Dừng bằng `python -m scripts.dev_postgres stop`.
+Stop it with `python -m scripts.dev_postgres stop`.
 
-### 3. Tạo dữ liệu và nạp RAG
+### 3. Seed the data and ingest into RAG
 
 ```powershell
 python -m app.database.seed
 python -m app.rag.pipeline ingest
 ```
 
-`seed` từ chối chạy nếu đã có dữ liệu. `--reset` **xoá toàn bộ bảng** của ứng dụng rồi tạo lại. Lần `ingest` đầu tiên tải embedding model khoảng 220MB.
+`seed` refuses to run if data already exists. `--reset` **deletes all of the application's tables** and recreates them. The first `ingest` downloads an embedding model of about 220MB.
 
-### 4. Chạy
+### 4. Run
 
 ```powershell
 uvicorn app.main:app --port 8000
 ```
 
-- Giao diện chat: http://localhost:8000
-- Tài liệu API: http://localhost:8000/docs
-- Kiểm tra cấu hình LLM, database, vector store: http://localhost:8000/api/health
+- Chat UI: http://localhost:8000
+- API docs: http://localhost:8000/docs
+- Check the LLM, database and vector store configuration: http://localhost:8000/api/health
 
-### Chạy toàn bộ bằng Docker
+### Run everything with Docker
 
 ```powershell
 docker compose up --build
 ```
 
-Lần đầu container tự seed và ingest. Các biến thể:
+On first start, the container seeds and ingests automatically. Variants:
 
-- Kèm Ollama: `docker compose --profile ollama up --build`, sau đó `docker compose exec ollama ollama pull qwen3:8b`.
-- GPU server: thêm `-f docker-compose.yml -f docker-compose.gpu.yml` và `--profile ollama`.
-- Ollama chạy sẵn trên máy chủ: đặt `DOCKER_OLLAMA_URL=http://host.docker.internal:11434` trong `.env`.
+- With Ollama: `docker compose --profile ollama up --build`, then `docker compose exec ollama ollama pull qwen3:8b`.
+- GPU server: add `-f docker-compose.yml -f docker-compose.gpu.yml` and `--profile ollama`.
+- Ollama already running on the host: set `DOCKER_OLLAMA_URL=http://host.docker.internal:11434` in `.env`.
 
-## Kiến trúc
+## Architecture
 
-```mermaid
-graph LR
-  U([Khách]) --> R[router]
-  R --> D{dispatch}
-  D --> S[shopping]
-  D --> G[rag]
-  D --> O[order]
-  D --> P[payment]
-  D -->|hết việc| A[respond]
-  S & G & O & P -->|tool call| T[tools]
-  O & P -->|thao tác nhạy cảm| H[approval: chờ khách xác nhận]
-  T & H --> S & G & O & P
-  S & G & O & P -->|xong| D
-  A --> U
-```
-
-| Thành phần | Vai trò |
+| Component | Role |
 |---|---|
-| Router | Phân loại yêu cầu (có thể nhiều loại trong một tin nhắn), viết lại câu hỏi cho đủ ngữ cảnh, ghi nhận size, ngân sách, phong cách |
-| Shopping | Tìm và tư vấn sản phẩm, phối đồ, tồn kho, khuyến mãi |
-| RAG | Chính sách, hướng dẫn, FAQ |
-| Order | Giỏ hàng, thông tin nhận hàng, tạo, tra cứu, huỷ đơn |
-| Payment | Tạo yêu cầu thanh toán, tra trạng thái giao dịch |
-| Response | Gộp kết quả khi có nhiều agent; chỉ một agent thì giữ nguyên câu trả lời |
+| Router | Classifies requests (one message can have several types), rewrites the question so it has full context, records size, budget and style |
+| Shopping | Product search and advice, outfit matching, stock, promotions |
+| RAG | Policies, guides, FAQ |
+| Order | Cart, delivery details, creating, looking up and cancelling orders |
+| Payment | Creates payment requests, checks transaction status |
+| Response | Merges results when several agents are involved; with a single agent, keeps its answer as is |
 
-**Bộ nhớ.** State được checkpoint vào PostgreSQL sau mỗi bước, nên khởi động lại server không mất hội thoại hay yêu cầu đang chờ xác nhận.
-Đầu mỗi lượt, giỏ hàng và đơn hàng được đọc lại từ database thay vì dựa vào lịch sử chat.
+**Memory.** State is checkpointed to PostgreSQL after every step, so restarting the server does not lose conversations or requests awaiting confirmation.
+At the start of each turn, the cart and orders are reloaded from the database instead of relying on chat history.
 
-**Human-in-the-loop.** `place_order`, `cancel_order`, `create_payment` luôn dừng ở node `approval`. Khách duyệt đúng bản nào thì chỉ bản đó được thực hiện:
-nếu giá, tồn kho hoặc địa chỉ thay đổi giữa chừng, hệ thống yêu cầu xác nhận lại. Tool cũng tự kiểm tra, nên LLM gọi thẳng vẫn bị từ chối.
+**Human-in-the-loop.** `place_order`, `cancel_order` and `create_payment` always stop at the `approval` node. Only the exact version the customer approved is executed:
+if the price, stock or address changes in the meantime, the system asks for confirmation again. The tools also check this themselves, so a direct call from the LLM is still rejected.
 
-**Dữ liệu động và RAG.** Giá, tồn kho, khuyến mãi, trạng thái đơn không nằm trong vector store. Tìm sản phẩm lọc bằng SQL trước, hybrid search chỉ xếp hạng.
+**Dynamic data and RAG.** Prices, stock, promotions and order status are not kept in the vector store. Product search filters with SQL first; hybrid search only ranks the results.
 
 ### LLM Factory
 
-[`app/llm/factory.py`](app/llm/factory.py) là nơi duy nhất khởi tạo LLM:
+[`app/llm/factory.py`](app/llm/factory.py) is the only place where the LLM is initialized:
 
 ```python
-get_llm()                          # theo .env
-get_llm("ollama", "llama3.1:8b")   # ghi đè
+get_llm()                          # from .env
+get_llm("ollama", "llama3.1:8b")   # override
 ```
 
-Mọi provider trả về cùng interface `BaseChatModel`. Thêm provider: viết một hàm khởi tạo và đăng ký vào `API_PROVIDERS`.
+Every provider returns the same `BaseChatModel` interface. To add a provider, write an initializer function and register it in `API_PROVIDERS`.
 
 ### RAG
 
-`ingestion` (database + Markdown) → `chunking` (theo tiêu đề) → `embedding` → Chroma → truy xuất vector + BM25, gộp bằng RRF → rerank (tuỳ chọn) → LLM.
+`ingestion` (database + Markdown) → `chunking` (by heading) → `embedding` → Chroma → vector + BM25 retrieval, fused with RRF → rerank (optional) → LLM.
 
 ```powershell
+# The query is Vietnamese for "can sleepwear be exchanged"
 python -m app.rag.pipeline search "đồ ngủ có đổi được không"
 python -m scripts.eval_rag
 ```
 
-Bộ đánh giá gồm 22 câu, có cả câu gõ không dấu: hit@5 = 100%, hit@1 = 73%. Đây là bộ câu hỏi tự soạn và đã dùng khi tinh chỉnh, nên hãy bổ sung câu hỏi thật của khách.
+The evaluation set has 22 questions, including some typed without Vietnamese diacritics: hit@5 = 100%, hit@1 = 73%. These questions were written by hand and also used for tuning, so add real customer questions.
 
-Sửa tài liệu trong `data/documents/guides` hoặc dữ liệu trong database rồi chạy lại `ingest` (chỉ embed phần thay đổi) và khởi động lại server.
-Riêng `data/documents/policies` được nạp vào bảng `store_policies` lúc seed; sau đó bảng này là nguồn chính.
+After editing documents in `data/documents/guides` or data in the database, run `ingest` again (only changed parts are embedded) and restart the server.
+The exception is `data/documents/policies`, which is loaded into the `store_policies` table during seeding; after that, the table is the source of truth.
 
-### Đơn hàng và thanh toán
+### Orders and payments
 
-1. Khách xác nhận: tạo đơn `awaiting_payment` và hoá đơn, giữ hàng trong `ORDER_PAYMENT_TTL_MINUTES` phút. Quá hạn thì tự huỷ và trả hàng.
-2. Khách xác nhận phương thức: tạo giao dịch `Pending` và liên kết thanh toán.
-3. Cổng thanh toán gọi webhook có chữ ký: kiểm tra chữ ký, số tiền, rồi mới chuyển đơn sang `paid`, trừ kho, tạo vận đơn và nhắn vào khung chat.
+1. The customer confirms: an `awaiting_payment` order and an invoice are created, and the items are held for `ORDER_PAYMENT_TTL_MINUTES` minutes. After that, the order is cancelled automatically and the stock is released.
+2. The customer confirms the payment method: a `Pending` transaction and a payment link are created.
+3. The payment gateway calls a signed webhook: the signature and amount are verified, and only then is the order moved to `paid`, stock deducted, a shipment created and a message posted in the chat.
 
-Agent không có tool nào đánh dấu đơn đã thanh toán. Webhook gửi lặp chỉ xử lý một lần. Tiền về sau khi đơn đã huỷ, hoặc trả trùng, được đánh dấu `needs_refund`.
+The agent has no tool that can mark an order as paid. A repeated webhook is processed only once. Money that arrives after an order was cancelled, or is paid twice, is marked `needs_refund`.
 
-| `PAYMENT_GATEWAY` | Mô tả |
+| `PAYMENT_GATEWAY` | Description |
 |---|---|
-| `mock` | Trang giả lập `/sandbox/pay/...`, bị chặn khi `APP_ENV=production` |
-| `vnpay` | VNPay 2.1.0. Cần `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET`, `PUBLIC_BASE_URL` công khai và đăng ký IPN `<PUBLIC_BASE_URL>/api/payments/webhook/vnpay` |
+| `mock` | Simulated page at `/sandbox/pay/...`, blocked when `APP_ENV=production` |
+| `vnpay` | VNPay 2.1.0. Requires `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET`, a public `PUBLIC_BASE_URL` and IPN registration for `<PUBLIC_BASE_URL>/api/payments/webhook/vnpay` |
 
-Cổng khác (MoMo, PayOS, Stripe...): kế thừa `PaymentGateway` trong [`app/services/gateways.py`](app/services/gateways.py) và thêm route webhook.
+For other gateways (MoMo, PayOS, Stripe, ...), subclass `PaymentGateway` in [`app/services/gateways.py`](app/services/gateways.py) and add a webhook route.
 
-## API chính
+## Main API
 
-| Endpoint | Chức năng |
+| Endpoint | Function |
 |---|---|
-| `POST /api/conversations` | Tạo hội thoại |
-| `POST /api/chat` | Gửi tin nhắn |
-| `POST /api/chat/confirm` | Xác nhận hoặc từ chối thao tác đang chờ |
-| `GET /api/conversations/{id}/messages` | Lịch sử và thông báo mới |
-| `GET /api/conversations/{id}/cart` | Giỏ hàng |
-| `GET /api/products`, `/api/products/{id}` | Tìm và xem sản phẩm |
+| `POST /api/conversations` | Create a conversation |
+| `POST /api/chat` | Send a message |
+| `POST /api/chat/confirm` | Approve or reject the pending action |
+| `GET /api/conversations/{id}/messages` | History and new notifications |
+| `GET /api/conversations/{id}/cart` | Cart |
+| `GET /api/products`, `/api/products/{id}` | Search and view products |
 
-## Kiểm thử
+## Testing
 
 ```powershell
 pytest
 ```
 
-Test tự dựng một PostgreSQL tạm và dùng LLM chạy theo kịch bản, nên không cần API key. Phạm vi: dữ liệu mẫu, LLM factory, RAG, giỏ hàng, bán quá số lượng khi nhiều người mua cùng lúc, webhook giả mạo hoặc gửi lặp, và toàn bộ workflow qua HTTP.
-Muốn dùng server có sẵn, đặt `TEST_DATABASE_URL` (tên database phải chứa `test`, dữ liệu trong đó sẽ bị xoá).
+The tests spin up a temporary PostgreSQL instance and use a scripted LLM, so no API key is needed. Coverage: sample data, the LLM factory, RAG, the cart, overselling under concurrent purchases, forged or repeated webhooks, and the whole workflow over HTTP.
+To use an existing server, set `TEST_DATABASE_URL` (the database name must contain `test`, and its data will be deleted).
 
-## Cấu trúc
+## Project structure
 
 ```text
 app/
-  agents/      prompt và bộ tool của từng agent
-  graph/       state, nodes, workflow LangGraph
-  llm/         cấu hình và factory
+  agents/      prompts and tool sets for each agent
+  graph/       LangGraph state, nodes, workflow
+  llm/         configuration and factory
   rag/         ingestion, chunking, embedding, retriever, pipeline
-  database/    models, connection, repositories (truy vấn đọc), seed
-  services/    nghiệp vụ: đơn hàng, thanh toán, cổng thanh toán, phiên chat
-  tools/       lớp mỏng nối LLM với services
-  api/         REST API và các trang HTML
-  schemas/     kiểu dữ liệu đầu vào/đầu ra
-  static/      giao diện chat
-data/          tài liệu cửa hàng và dữ liệu gốc để seed
-scripts/       PostgreSQL không cần Docker, đánh giá RAG
+  database/    models, connection, repositories (read queries), seed
+  services/    business logic: orders, payments, payment gateways, chat sessions
+  tools/       thin layer connecting the LLM to services
+  api/         REST API and HTML pages
+  schemas/     input/output data types
+  static/      chat UI
+data/          store documents and source data for seeding
+scripts/       PostgreSQL without Docker, RAG evaluation
 tests/
 ```
 
-## Trước khi đưa vào sử dụng thật
+## Before going to production
 
-- **Đăng nhập khách hàng:** hiện mỗi hội thoại là một khách vãng lai, mã hội thoại ngẫu nhiên là khoá truy cập duy nhất.
-- **Giới hạn tần suất** gọi `/api/chat` để tránh lạm dụng chi phí LLM.
-- **Hoàn tiền:** giao dịch `needs_refund` cần người xử lý, chưa gọi API hoàn tiền của cổng.
-- **Đổi schema:** thêm Alembic; hiện ứng dụng chỉ tạo bảng còn thiếu, không sửa bảng đã có.
-- **Nhiều worker:** dùng Chroma server (`CHROMA_HOST`) và đặt `PAYMENT_WEBHOOK_SECRET` cố định.
+- **Customer login:** each conversation is currently an anonymous guest, and the random conversation ID is the only access key.
+- **Rate limiting** on `/api/chat` to prevent abuse of LLM costs.
+- **Refunds:** `needs_refund` transactions need manual handling; the gateway's refund API is not called yet.
+- **Schema changes:** add Alembic; the app currently only creates missing tables and does not alter existing ones.
+- **Multiple workers:** use a Chroma server (`CHROMA_HOST`) and set a fixed `PAYMENT_WEBHOOK_SECRET`.
