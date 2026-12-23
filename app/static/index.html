@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mộc Fashion - Trợ lý mua sắm</title>
+<style>
+  :root {
+    --ink: #1d2a26; --muted: #5d6b65; --line: #d5dcd7; --paper: #f4f6f3; --card: #fff;
+    --moss: #1f4d3f; --moss-soft: #e0eae4; --sale: #a8322b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --ink: #e6ece8; --muted: #9daba4; --line: #34413b; --paper: #141b18; --card: #1c2521;
+            --moss: #7fc4a8; --moss-soft: #24382f; --sale: #f0958d; }
+    .primary { color: #10231c !important; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100dvh; display: flex; flex-direction: column; background: var(--paper); color: var(--ink);
+         font: 16px/1.55 "Segoe UI", system-ui, sans-serif; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .8rem 1.2rem;
+           border-bottom: 1px solid var(--line); background: var(--card); }
+  header strong { font-size: 1.1rem; }
+  header span { color: var(--muted); font-size: .88rem; display: block; }
+  button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--line); background: var(--card);
+           color: var(--ink); padding: .5rem .9rem; }
+  button:hover:not(:disabled) { border-color: var(--moss); }
+  button:disabled { opacity: .5; cursor: default; }
+  :focus-visible { outline: 2px solid var(--moss); outline-offset: 2px; }
+  .primary { background: var(--moss); border-color: var(--moss); color: #fff; }
+  main { flex: 1; overflow-y: auto; }
+  #log { max-width: 780px; margin: 0 auto; padding: 1.4rem 1rem 2rem; display: flex; flex-direction: column; gap: .9rem; }
+  .msg { max-width: 88%; overflow-wrap: anywhere; }
+  .msg p { margin: 0 0 .5rem; } .msg p:last-child, .msg ul:last-child, .msg ol:last-child { margin-bottom: 0; }
+  .msg ul, .msg ol { margin: 0 0 .5rem; padding-left: 1.3rem; }
+  .user { align-self: flex-end; background: var(--moss-soft); padding: .55rem .9rem; border-radius: 14px 14px 3px 14px; }
+  .assistant { align-self: flex-start; }
+  .error { align-self: flex-start; color: var(--sale); }
+  .products { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: .7rem; width: 100%; }
+  .product { background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; padding: 0;
+             text-align: left; display: flex; flex-direction: column; }
+  .product img { width: 100%; height: 130px; object-fit: cover; display: block; }
+  .product div { padding: .6rem .7rem .7rem; font-size: .88rem; line-height: 1.4; }
+  .product b { font-weight: 600; } .product small { color: var(--muted); display: block; margin-top: .25rem; }
+  .price { margin: .3rem 0 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .price s { color: var(--muted); font-weight: 400; margin-left: .35rem; } .price em { color: var(--sale); font-style: normal; }
+  .slip { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 1rem 1.1rem; width: min(100%, 460px); }
+  .slip h3 { margin: 0 0 .6rem; font-size: 1rem; }
+  .row { display: flex; justify-content: space-between; gap: 1rem; padding: .22rem 0; font-size: .93rem; }
+  .row span:last-child { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .row.total { border-top: 1px dashed var(--line); margin-top: .4rem; padding-top: .55rem; font-weight: 700; font-size: 1rem; }
+  .slip .to { color: var(--muted); font-size: .88rem; margin: .6rem 0 0; }
+  .actions { display: flex; gap: .6rem; margin-top: .9rem; }
+  a.primary { display: inline-block; text-decoration: none; padding: .55rem 1rem; border-radius: 8px; }
+  .hints { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .typing { color: var(--muted); }
+  form { border-top: 1px solid var(--line); background: var(--card); padding: .8rem 1rem; }
+  form > div { max-width: 780px; margin: 0 auto; display: flex; gap: .6rem; align-items: flex-end; }
+  textarea { flex: 1; font: inherit; color: inherit; background: var(--paper); border: 1px solid var(--line); border-radius: 10px;
+             padding: .6rem .8rem; resize: none; max-height: 9rem; }
+</style>
+</head>
+<body>
+<header>
+  <div><strong>Mộc Fashion</strong><span>Trợ lý AI tư vấn, đặt hàng và thanh toán</span></div>
+  <button id="reset" type="button">Hội thoại mới</button>
+</header>
+<main><div id="log" aria-live="polite"></div></main>
+<form id="form"><div>
+  <textarea id="input" rows="1" maxlength="2000" placeholder="Bạn đang tìm gì hôm nay?" aria-label="Tin nhắn"></textarea>
+  <button class="primary" id="send">Gửi</button>
+</div></form>
+<script>
+const $ = id => document.getElementById(id);
+const log = $("log"), input = $("input");
+const HINTS = ["Tìm áo sơ mi trắng đi làm dưới 500k", "Chính sách đổi trả thế nào?", "Phối đồ đi đám cưới giúp mình", "Đang có mã giảm giá nào?"];
+let conversation = null, lastId = 0, busy = false;
+
+const money = n => n.toLocaleString("vi-VN") + "đ";
+function el(tag, cls, text) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+// All content goes through textContent, never innerHTML, so messages cannot inject code into the page.
+function inline(target, text) {
+  text.split(/(\*\*[^*]+\*\*)/).forEach(part =>
+    target.append(/^\*\*[^*]+\*\*$/.test(part) ? el("strong", "", part.slice(2, -2)) : part));
+}
+function rich(text) {
+  const box = document.createDocumentFragment();
+  let list = null;
+  for (const raw of text.split("\n")) {
+    const line = raw.trim(), item = line.match(/^([-*•]|\d+[.)])\s+(.*)/);
+    if (!line) { list = null; continue; }
+    if (item) {
+      const type = /\d/.test(item[1]) ? "OL" : "UL";
+      if (!list || list.tagName !== type) box.append(list = el(type));
+      const li = el("li"); inline(li, item[2]); list.append(li);
+    } else {
+      list = null;
+      const p = el("p"); inline(p, line.replace(/^#+\s*/, "")); box.append(p);
+    }
+  }
+  return box;
+}
+function add(node) { log.append(node); node.scrollIntoView({ block: "end" }); return node; }
+function bubble(role, text) { const m = el("div", "msg " + role); m.append(rich(text)); return add(m); }
+
+function products(list) {
+  const grid = el("div", "products");
+  for (const p of list) {
+    const card = el("button", "product"), img = el("img"), body = el("div"), price = el("p", "price");
+    card.type = "button"; img.src = p.image; img.alt = p.name; img.loading = "lazy";
+    price.append(p.discount_percent ? el("em", "", money(p.price)) : money(p.price));
+    if (p.discount_percent) price.append(el("s", "", money(p.list_price)));
+    body.append(el("b", "", p.name), price, el("small", "", p.colors.join(", ")), el("small", "", "Size " + p.sizes.join(", ")));
+    card.append(img, body);
+    card.onclick = () => { input.value = `Cho mình xem chi tiết ${p.name}`; input.focus(); };
+    grid.append(card);
+  }
+  add(grid);
+}
+function row(label, value, cls = "") {
+  const r = el("div", "row " + cls); r.append(el("span", "", label), el("span", "", value)); return r;
+}
+function confirmation(c) {
+  const slip = el("section", "slip"), p = c.preview;
+  slip.dataset.confirmation = c.id;
+  slip.append(el("h3", "", c.title));
+  for (const i of p.items || []) slip.append(row(`${i.name} (${i.color}, ${i.size}) x${i.quantity}`, money(i.line_total)));
+  if (p.items) slip.append(row("Tiền hàng", money(p.subtotal)));
+  if (p.coupon_discount) slip.append(row("Mã giảm giá" + (p.coupon_code ? " " + p.coupon_code : ""), "-" + money(p.coupon_discount)));
+  if (p.shipping_fee !== undefined) slip.append(row(p.shipping_method || "Phí vận chuyển", p.shipping_fee ? money(p.shipping_fee) : "Miễn phí"));
+  if (p.method) slip.append(row("Phương thức", p.method));
+  slip.append(row("Tổng cộng", money(p.total), "total"));
+  if (p.recipient) {
+    const r = p.recipient;
+    slip.append(el("p", "to", `Giao đến ${r.recipient_name}, ${r.phone}, ${r.address_line}, ${r.province}` + (r.note ? `. Ghi chú: ${r.note}` : "")));
+  }
+  const actions = el("div", "actions"), yes = el("button", "primary", "Xác nhận"), no = el("button", "", "Không xác nhận");
+  yes.onclick = () => decide(c.id, true); no.onclick = () => decide(c.id, false);
+  actions.append(yes, no); slip.append(actions); add(slip);
+}
+function payment(p) {
+  const slip = el("section", "slip"), actions = el("div", "actions"), link = el("a", "primary", "Mở trang thanh toán");
+  link.href = p.checkout_url; link.target = "_blank"; link.rel = "noopener";
+  actions.append(link);
+  slip.append(el("h3", "", `Thanh toán đơn ${p.order_code}`), row("Phương thức", p.method), row("Số tiền", money(p.amount), "total"), actions);
+  add(slip);
+}
+function render(m) {
+  bubble(m.role, m.content);
+  const x = m.payload || {};
+  if (x.products) products(x.products);
+  if (x.confirmation) confirmation(x.confirmation);
+  if (x.payment) payment(x.payment);
+}
+
+async function api(path, body) {
+  const res = await fetch("/api" + path, body === undefined ? {} : {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw Object.assign(new Error(typeof data.detail === "string" ? data.detail : "Có lỗi xảy ra, vui lòng thử lại."), { status: res.status });
+  }
+  return res.json();
+}
+let syncing = Promise.resolve();
+function sync(includeUser = false) {
+  return syncing = syncing.catch(() => {}).then(async () => {
+    const target = conversation;
+    const data = await api(`/conversations/${target}/messages?after=${lastId}`);
+    if (target !== conversation) return;
+    for (const m of data.messages) { lastId = m.id; if (includeUser || m.role !== "user") render(m); }
+    document.querySelectorAll("[data-confirmation]").forEach(s =>
+      s.querySelectorAll("button").forEach(b => b.disabled = busy || s.dataset.confirmation !== data.pending_confirmation_id));
+  });
+}
+async function run(action) {
+  busy = true; $("send").disabled = true; $("reset").disabled = true;
+  document.querySelectorAll("[data-confirmation] button").forEach(b => b.disabled = true);
+  const typing = add(el("div", "typing", "Đang trả lời…"));
+  let failure = null;
+  try { await action(); } catch (e) { failure = e; }
+  typing.remove(); busy = false; $("send").disabled = false; $("reset").disabled = false;
+  try { await sync(); } catch (e) { failure = failure || e; }
+  if (failure) add(el("div", "error", failure.message));
+}
+const decide = (id, approved) => {
+  if (busy) return;
+  bubble("user", approved ? "Xác nhận" : "Không xác nhận");
+  run(() => api("/chat/confirm", { conversation_id: conversation, confirmation_id: id, approved }));
+};
+function send(text) {
+  text = text.trim();
+  if (!text || busy) return;
+  document.querySelector(".hints")?.remove();
+  bubble("user", text); input.value = ""; input.style.height = "auto";
+  run(() => api("/chat", { conversation_id: conversation, message: text }));
+}
+async function start(fresh) {
+  log.replaceChildren(); lastId = 0;
+  conversation = fresh ? null : localStorage.getItem("conversation");
+  if (conversation) {
+    try { await sync(true); } catch (e) { if (e.status !== 404) { add(el("div", "error", e.message)); return; } conversation = null; }
+  }
+  if (!conversation) {
+    conversation = (await api("/conversations", {})).conversation_id;
+    localStorage.setItem("conversation", conversation);
+  }
+  if (!lastId) {
+    bubble("assistant", "Chào bạn! Mình có thể tìm đồ theo nhu cầu, tư vấn size và phối đồ, đặt hàng và hỗ trợ thanh toán.");
+    const hints = el("div", "hints");
+    HINTS.forEach(h => { const b = el("button", "", h); b.type = "button"; b.onclick = () => send(h); hints.append(b); });
+    add(hints);
+  }
+}
+$("form").onsubmit = e => { e.preventDefault(); send(input.value); };
+input.onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(input.value); } };
+input.oninput = () => { input.style.height = "auto"; input.style.height = input.scrollHeight + "px"; };
+$("reset").onclick = () => start(true).catch(e => add(el("div", "error", e.message)));
+// Receive payment results coming from the webhook.
+setInterval(() => { if (!busy && conversation && !document.hidden) sync().catch(() => {}); }, 3000);
+start(false).catch(e => add(el("div", "error", e.message)));
+</script>
+</body>
+</html>

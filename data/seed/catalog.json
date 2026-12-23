@@ -1,0 +1,71 @@
+{
+  "categories": [
+    {"name": "Áo thun", "kind": "top", "genders": ["nam", "nữ", "unisex"], "sizes": ["S", "M", "L", "XL"], "price": [129000, 390000], "materials": ["Cotton", "Cotton pha spandex", "Modal"], "forms": ["cổ tròn", "cổ tim", "oversize", "slim fit"], "weight": 70, "description": "Áo thun mặc hằng ngày, thoáng mát, dễ phối."},
+    {"name": "Áo sơ mi", "kind": "top", "genders": ["nam", "nữ"], "sizes": ["S", "M", "L", "XL"], "price": [250000, 790000], "materials": ["Cotton", "Linen", "Lụa", "Kate"], "forms": ["dài tay", "ngắn tay", "cổ trụ", "kẻ sọc"], "weight": 65, "description": "Áo sơ mi cho công sở và các dịp lịch sự."},
+    {"name": "Áo polo", "kind": "top", "genders": ["nam", "nữ"], "sizes": ["S", "M", "L", "XL"], "price": [220000, 650000], "materials": ["Cotton pique", "Cotton pha spandex"], "forms": ["phối viền", "trơn", "bo cổ", "slim fit"], "weight": 45, "description": "Áo polo trẻ trung, lịch sự vừa đủ."},
+    {"name": "Áo khoác", "kind": "top", "genders": ["nam", "nữ", "unisex"], "sizes": ["M", "L", "XL"], "price": [390000, 1890000], "materials": ["Dù chống nước", "Kaki", "Denim", "Da"], "forms": ["bomber", "gió hai lớp", "có mũ", "phao nhẹ"], "weight": 50, "description": "Áo khoác giữ ấm, chắn gió, chống nắng."},
+    {"name": "Áo hoodie", "kind": "top", "genders": ["unisex"], "sizes": ["M", "L", "XL"], "price": [320000, 790000], "materials": ["Nỉ bông", "Cotton"], "forms": ["form rộng", "khoá kéo", "in chữ", "trơn"], "weight": 35, "description": "Áo hoodie năng động, ấm áp."},
+    {"name": "Áo len", "kind": "top", "genders": ["nam", "nữ"], "sizes": ["S", "M", "L"], "price": [290000, 890000], "materials": ["Len", "Len pha cotton"], "forms": ["cổ lọ", "cổ tròn", "cardigan", "vặn thừng"], "weight": 35, "description": "Áo len mềm, giữ ấm mùa lạnh."},
+    {"name": "Áo blazer", "kind": "top", "genders": ["nam", "nữ"], "sizes": ["S", "M", "L", "XL"], "price": [690000, 2490000], "materials": ["Tuyết mưa", "Linen", "Len"], "forms": ["một hàng cúc", "hai hàng cúc", "dáng suông", "slim fit"], "weight": 35, "description": "Áo blazer chỉn chu cho công sở và sự kiện."},
+    {"name": "Quần jean", "kind": "pants", "genders": ["nam", "nữ"], "sizes": ["28", "29", "30", "31", "32"], "price": [350000, 1190000], "materials": ["Denim", "Denim co giãn"], "forms": ["ống đứng", "ống rộng", "skinny", "baggy"], "weight": 60, "description": "Quần jean bền, hợp nhiều phong cách."},
+    {"name": "Quần tây", "kind": "pants", "genders": ["nam", "nữ"], "sizes": ["28", "29", "30", "31", "32"], "price": [320000, 990000], "materials": ["Tuyết mưa", "Kaki", "Len"], "forms": ["ống đứng", "ống suông", "cạp cao", "slim fit"], "weight": 45, "description": "Quần tây công sở, phom chuẩn."},
+    {"name": "Quần short", "kind": "pants", "genders": ["nam", "nữ"], "sizes": ["28", "29", "30", "31", "32"], "price": [159000, 450000], "materials": ["Kaki", "Linen", "Denim"], "forms": ["trên gối", "túi hộp", "lưng thun", "trơn"], "weight": 35, "description": "Quần short thoải mái cho mùa hè."},
+    {"name": "Quần jogger", "kind": "pants", "genders": ["nam", "nữ", "unisex"], "sizes": ["S", "M", "L", "XL"], "price": [220000, 590000], "materials": ["Nỉ bông", "Cotton", "Dù"], "forms": ["bo gấu", "túi hộp", "sọc bên", "trơn"], "weight": 30, "description": "Quần jogger năng động, co giãn tốt."},
+    {"name": "Chân váy", "kind": "skirt", "genders": ["nữ"], "sizes": ["S", "M", "L"], "price": [190000, 690000], "materials": ["Tuyết mưa", "Denim", "Lụa", "Voan"], "forms": ["bút chì", "xếp ly", "chữ A", "midi"], "weight": 40, "description": "Chân váy nữ tính, đa dạng độ dài."},
+    {"name": "Váy đầm", "kind": "dress", "genders": ["nữ"], "sizes": ["S", "M", "L", "XL"], "price": [350000, 1890000], "materials": ["Voan", "Lụa", "Linen", "Cotton"], "forms": ["maxi", "suông", "ôm body", "hoa nhí", "dự tiệc"], "weight": 55, "description": "Váy đầm từ dạo phố đến dự tiệc."},
+    {"name": "Đồ thể thao", "kind": "top", "genders": ["nam", "nữ"], "sizes": ["S", "M", "L", "XL"], "price": [199000, 790000], "materials": ["Polyester", "Polyester pha spandex"], "forms": ["tập gym", "chạy bộ", "yoga", "bóng đá"], "weight": 35, "description": "Trang phục thể thao co giãn, khô nhanh."},
+    {"name": "Đồ ngủ", "kind": "top", "genders": ["nam", "nữ"], "sizes": ["S", "M", "L"], "price": [189000, 690000], "materials": ["Lụa", "Cotton", "Modal"], "forms": ["bộ dài tay", "bộ ngắn tay", "pijama kẻ", "pijama trơn"], "weight": 20, "description": "Đồ mặc nhà và đồ ngủ mềm mại."},
+    {"name": "Giày", "kind": "shoes", "genders": ["nam", "nữ"], "sizes": ["36", "37", "38", "39", "40", "41", "42", "43"], "price": [390000, 1990000], "materials": ["Da", "Canvas", "Vải lưới"], "forms": ["sneaker", "lười", "chạy bộ", "tây"], "weight": 25, "description": "Giày đi làm, đi chơi và chạy bộ."},
+    {"name": "Túi xách", "kind": "bag", "genders": ["nữ", "unisex"], "sizes": ["Freesize"], "price": [250000, 1590000], "materials": ["Da", "Da PU", "Canvas"], "forms": ["đeo chéo", "tote", "cầm tay", "mini"], "weight": 15, "description": "Túi xách thời trang và tiện dụng."},
+    {"name": "Phụ kiện", "kind": "bag", "genders": ["nam", "nữ", "unisex"], "sizes": ["Freesize"], "price": [79000, 590000], "materials": ["Da", "Len", "Cotton"], "forms": ["thắt lưng", "mũ lưỡi trai", "khăn choàng", "mũ bucket"], "weight": 15, "description": "Thắt lưng, mũ và khăn hoàn thiện trang phục."}
+  ],
+  "brands": [
+    "Mộc Basic", "Lam Studio", "An Nhiên", "Saigon Thread", "Hà Nội Tailor", "Urban Lúa", "Nắng", "Mây Trắng", "Sóng Active", "Gió Outdoor", "Đá Denim", "Linh Silk", "Tre Xanh", "Cỏ May", "Phố Cổ", "Bến Thành Line", "Sen Việt", "Vạn Sport", "Nét Office", "Trăng Homewear", "Bụi Street", "Thảo Mộc", "Hạ Vy", "Kén Knitwear"
+  ],
+  "styles": {
+    "Áo thun": ["casual", "streetwear", "tối giản"],
+    "Áo sơ mi": ["công sở", "thanh lịch", "casual"],
+    "Áo polo": ["smart casual", "thể thao", "tối giản"],
+    "Áo khoác": ["streetwear", "outdoor", "casual"],
+    "Áo hoodie": ["streetwear", "casual"],
+    "Áo len": ["thanh lịch", "vintage", "casual"],
+    "Áo blazer": ["công sở", "thanh lịch"],
+    "Quần jean": ["casual", "streetwear", "vintage"],
+    "Quần tây": ["công sở", "thanh lịch"],
+    "Quần short": ["casual", "thể thao"],
+    "Quần jogger": ["streetwear", "thể thao"],
+    "Chân váy": ["nữ tính", "công sở", "vintage"],
+    "Váy đầm": ["nữ tính", "thanh lịch", "vintage"],
+    "Đồ thể thao": ["thể thao"],
+    "Đồ ngủ": ["tối giản"],
+    "Giày": ["casual", "công sở", "thể thao"],
+    "Túi xách": ["thanh lịch", "casual"],
+    "Phụ kiện": ["casual", "tối giản"]
+  },
+  "occasions": {
+    "công sở": ["đi làm", "gặp đối tác"],
+    "thanh lịch": ["dự tiệc", "đi làm", "hẹn hò"],
+    "smart casual": ["đi làm", "hẹn hò"],
+    "casual": ["dạo phố", "đi học", "du lịch"],
+    "streetwear": ["dạo phố", "đi chơi"],
+    "tối giản": ["mặc hằng ngày", "ở nhà"],
+    "thể thao": ["tập luyện", "chạy bộ"],
+    "outdoor": ["du lịch", "dã ngoại"],
+    "vintage": ["dạo phố", "chụp ảnh"],
+    "nữ tính": ["hẹn hò", "dự tiệc", "dạo phố"]
+  },
+  "colors": {
+    "Đen": "#222222", "Trắng": "#f4f4f2", "Xám": "#8f9399", "Be": "#d9c7a5", "Nâu": "#7a4f32",
+    "Xanh navy": "#1f2f54", "Xanh dương": "#3b72c4", "Xanh rêu": "#55633a", "Đỏ đô": "#7d1f2d",
+    "Hồng": "#e8a3b5", "Vàng": "#e3b744", "Tím": "#7e65a8"
+  },
+  "warehouses": ["Kho TP.HCM", "Kho Hà Nội", "Kho Đà Nẵng"],
+  "provinces": [
+    "TP. Hồ Chí Minh", "Hà Nội", "Đà Nẵng", "Cần Thơ", "Hải Phòng", "Huế", "Khánh Hòa", "Lâm Đồng", "Đồng Nai", "Nghệ An", "Quảng Ninh", "Thanh Hóa", "Bắc Ninh", "An Giang", "Đắk Lắk", "Gia Lai", "Tây Ninh", "Vĩnh Long", "Thái Nguyên", "Phú Thọ"
+  ],
+  "shipping_methods": [
+    {"code": "standard", "name": "Giao tiêu chuẩn", "description": "Giao toàn quốc, phù hợp đơn không gấp.", "fee": 30000, "free_from": 500000, "min_days": 3, "max_days": 5, "provinces": null},
+    {"code": "express", "name": "Giao nhanh", "description": "Giao toàn quốc, ưu tiên xử lý.", "fee": 50000, "free_from": 1500000, "min_days": 1, "max_days": 2, "provinces": null},
+    {"code": "same_day", "name": "Giao trong ngày", "description": "Chỉ áp dụng tại TP. Hồ Chí Minh, Hà Nội và Đà Nẵng.", "fee": 70000, "free_from": null, "min_days": 0, "max_days": 1, "provinces": ["TP. Hồ Chí Minh", "Hà Nội", "Đà Nẵng"]}
+  ]
+}

@@ -1,0 +1,39 @@
+# docker compose up --build                    use an external LLM API
+# docker compose --profile ollama up --build   also run Ollama in Docker
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: shop
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-shop}
+      POSTGRES_DB: shopping_agent
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shop -d shopping_agent"]
+      interval: 5s
+      retries: 12
+
+  app:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://shop:${POSTGRES_PASSWORD:-shop}@postgres:5432/shopping_agent
+      OLLAMA_BASE_URL: ${DOCKER_OLLAMA_URL:-http://ollama:11434}
+      CHROMA_PATH: /data/chroma
+    ports: ["8000:8000"]
+    volumes: ["appdata:/data"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    depends_on:
+      postgres: {condition: service_healthy}
+
+  ollama:
+    image: ollama/ollama
+    profiles: ["ollama"]
+    ports: ["127.0.0.1:11434:11434"]
+    volumes: ["ollama:/root/.ollama"]
+
+volumes:
+  pgdata:
+  appdata:
+  ollama:

@@ -1,0 +1,4 @@
+-r requirements.txt
+pytest>=8,<9
+# Embedded PostgreSQL 16, for testing and development without Docker
+pgserver==0.1.4

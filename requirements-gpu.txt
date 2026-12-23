@@ -1,0 +1,4 @@
+# Only needed when EMBEDDING_PROVIDER=huggingface (sentence-transformers / PyTorch on GPU)
+-r requirements.txt
+langchain-huggingface>=1,<2
+sentence-transformers>=3
